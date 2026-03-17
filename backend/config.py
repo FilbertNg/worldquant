@@ -1,0 +1,35 @@
+"""
+Backend configuration loaded from environment variables.
+"""
+
+from pydantic_settings import BaseSettings
+from typing import Optional
+
+
+class Settings(BaseSettings):
+    # ── Database ──
+    database_url: str = "postgresql+asyncpg://wquser:wqpass@db:5432/wqbrain"
+
+    # ── WorldQuant BRAIN ──
+    wq_username: str = ""
+    wq_password: str = ""
+
+    # ── LLM ──
+    openrouter_api_key: str = ""
+    llm_model: str = "anthropic/claude-sonnet-4-20250514"
+
+    # ── Agent defaults ──
+    default_region: str = "USA"
+    default_universe: str = "TOP3000"
+    default_delay: int = 1
+
+    # ── Blackbox ──
+    blackbox_batch_size: int = 5
+    blackbox_interval_seconds: int = 120
+
+    class Config:
+        env_file = ".env"
+        env_file_encoding = "utf-8"
+
+
+settings = Settings()

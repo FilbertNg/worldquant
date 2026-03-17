@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WorldQuant AI Agent – Alpha Mining Dashboard</title>
+    <meta name="description" content="Autonomous Alpha Mining System powered by AI agents and WorldQuant BRAIN" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div id="app">
+        <!-- ── Header ── -->
+        <header class="header">
+            <div class="header-brand">
+                <span class="header-logo">α</span>
+                <h1>WorldQuant AI Agent</h1>
+            </div>
+            <div class="header-stats" id="headerStats">
+                <div class="stat-pill"><span class="stat-label">Total</span><span class="stat-value" id="statTotal">0</span></div>
+                <div class="stat-pill success"><span class="stat-label">Passed</span><span class="stat-value" id="statPassed">0</span></div>
+                <div class="stat-pill blackbox"><span class="stat-label">Blackbox</span><span class="stat-value" id="statBlackbox">0</span></div>
+            </div>
+        </header>
+
+        <!-- ── Main Layout ── -->
+        <main class="main-layout">
+
+            <!-- ── Left Panel: Prompt + Settings ── -->
+            <aside class="panel panel-left">
+                <h2 class="panel-title">Alpha Generation</h2>
+
+                <!-- Prompt -->
+                <div class="form-group">
+                    <label for="promptInput">Prompt</label>
+                    <textarea id="promptInput" rows="4" placeholder="Find a mean-reversion strategy on US top 3000 equities using volume patterns..."></textarea>
+                </div>
+
+                <!-- Workflow selector -->
+                <div class="form-group">
+                    <label>Workflow</label>
+                    <div class="workflow-toggle">
+                        <button class="wf-btn active" id="wfUserDirected" data-wf="UserDirected">User Directed</button>
+                        <button class="wf-btn" id="wfBlackbox" data-wf="Blackbox">Blackbox</button>
+                    </div>
+                </div>
+
+                <!-- ── Simulation Settings Panel ── -->
+                <div class="settings-panel">
+                    <div class="settings-header">
+                        <span class="settings-icon">⚙</span>
+                        <span>Settings</span>
+                        <span class="settings-tag" id="settingsTag">USA/D1/TOP3000</span>
+                    </div>
+
+                    <div class="settings-grid">
+                        <!-- Language -->
+                        <div class="setting-item">
+                            <label>Language <span class="ai-dot" title="AI Auto available">●</span></label>
+                            <select id="settLanguage">
+                                <option value="FASTEXPR" selected>Fast Expression</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Instrument Type -->
+                        <div class="setting-item">
+                            <label>Instrument Type <span class="ai-dot">●</span></label>
+                            <select id="settInstrumentType">
+                                <option value="EQUITY" selected>Equity</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Region -->
+                        <div class="setting-item">
+                            <label>Region <span class="ai-dot">●</span></label>
+                            <select id="settRegion">
+                                <option value="USA" selected>USA</option>
+                                <option value="EUR">EUR</option>
+                                <option value="ASI">ASI</option>
+                                <option value="CHN">CHN</option>
+                                <option value="GLB">GLB</option>
+                                <option value="IND">IND</option>
+                            </select>
+                        </div>
+
+                        <!-- Universe -->
+                        <div class="setting-item">
+                            <label>Universe <span class="ai-dot">●</span></label>
+                            <select id="settUniverse">
+                                <option value="TOP3000" selected>TOP3000</option>
+                                <option value="TOP1000">TOP1000</option>
+                                <option value="TOP500">TOP500</option>
+                                <option value="TOP200">TOP200</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Delay -->
+                        <div class="setting-item">
+                            <label>Delay <span class="ai-dot">●</span></label>
+                            <select id="settDelay">
+                                <option value="1" selected>1</option>
+                                <option value="0">0</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Neutralization -->
+                        <div class="setting-item">
+                            <label>Neutralization <span class="ai-dot">●</span></label>
+                            <select id="settNeutralization">
+                                <option value="INDUSTRY">Industry</option>
+                                <option value="SUBINDUSTRY" selected>Subindustry</option>
+                                <option value="SECTOR">Sector</option>
+                                <option value="MARKET">Market</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Decay -->
+                        <div class="setting-item">
+                            <label>Decay <span class="ai-dot">●</span></label>
+                            <select id="settDecay">
+                                <option value="0">0</option>
+                                <option value="2">2</option>
+                                <option value="4" selected>4</option>
+                                <option value="6">6</option>
+                                <option value="8">8</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Truncation -->
+                        <div class="setting-item">
+                            <label>Truncation <span class="ai-dot">●</span></label>
+                            <input type="text" id="settTruncation" value="0.08" placeholder="0.08 or AI_AUTO" />
+                        </div>
+
+                        <!-- Pasteurization -->
+                        <div class="setting-item">
+                            <label>Pasteurization <span class="ai-dot">●</span></label>
+                            <select id="settPasteurization">
+                                <option value="ON" selected>On</option>
+                                <option value="OFF">Off</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Unit Handling -->
+                        <div class="setting-item">
+                            <label>Unit Handling <span class="ai-dot">●</span></label>
+                            <select id="settUnitHandling">
+                                <option value="VERIFY" selected>Verify</option>
+                                <option value="OFF">Off</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Nan Handling -->
+                        <div class="setting-item">
+                            <label>NaN Handling <span class="ai-dot">●</span></label>
+                            <select id="settNanHandling">
+                                <option value="OFF" selected>Off</option>
+                                <option value="ON">On</option>
+                                <option value="AI_AUTO">🤖 AI Auto</option>
+                            </select>
+                        </div>
+
+                        <!-- Test Period -->
+                        <div class="setting-item setting-wide">
+                            <label>Test Period <span class="ai-dot">●</span></label>
+                            <div class="test-period-group">
+                                <input type="number" id="settTestYears" value="1" min="0" max="10" />
+                                <span>Years</span>
+                                <input type="number" id="settTestMonths" value="0" min="0" max="11" />
+                                <span>Months</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Number of Ideas -->
+                <div class="form-group">
+                    <label for="numIdeas">Ideas to generate</label>
+                    <input type="number" id="numIdeas" value="3" min="1" max="10" />
+                </div>
+
+                <!-- Run button -->
+                <button class="btn-run" id="btnRun">
+                    <span class="btn-icon">▶</span> Run Alpha Generation
+                </button>
+
+                <!-- Blackbox controls -->
+                <div class="blackbox-controls">
+                    <h3>Blackbox Mining</h3>
+                    <div class="bb-row">
+                        <button class="btn-bb btn-bb-start" id="btnBBStart">Start</button>
+                        <button class="btn-bb btn-bb-stop" id="btnBBStop">Stop</button>
+                    </div>
+                    <div class="bb-status" id="bbStatus">Idle</div>
+                </div>
+            </aside>
+
+            <!-- ── Right Panel: Results Grid ── -->
+            <section class="panel panel-right">
+                <div class="results-header">
+                    <h2 class="panel-title">Results</h2>
+                    <div class="results-filters">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="success">Passed</button>
+                        <button class="filter-btn" data-filter="blackbox">Blackbox</button>
+                    </div>
+                </div>
+
+                <div class="results-table-wrap">
+                    <table class="results-table" id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th>Expression</th>
+                                <th>Region</th>
+                                <th>Sharpe</th>
+                                <th>Fitness</th>
+                                <th>Turnover</th>
+                                <th>Returns</th>
+                                <th>Margin</th>
+                                <th>Tag</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                            <tr class="empty-row"><td colspan="9">No results yet. Run alpha generation to see results.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
