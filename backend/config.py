@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     blackbox_batch_size: int = 5
     blackbox_interval_seconds: int = 120
 
+    # ── LangChain ──
+    langchain_tracing: Optional[str] = None
+    langchain_endpoint: Optional[str] = None
+    langchain_api_key: Optional[str] = None
+    langchain_project: Optional[str] = None
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

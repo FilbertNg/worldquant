@@ -63,4 +63,11 @@ build/
 *.tar.gz
 *.zip
 
+# claude
+.claude/
+
+# plans
+implementation_plan.md
+walkthrough.md
+
 QUANTAXIS

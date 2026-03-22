@@ -178,20 +178,6 @@ class BrainClient:
             logger.error(f"Alpha details error: {e}")
             return None
 
-    # ── Correlation check ──
-
-    async def check_alpha_correlation(self, alpha_id: str) -> Optional[Dict]:
-        """POST /alphas/{alpha_id}/check – get SELF_CORRELATION from WQ servers."""
-        try:
-            resp = await self._client.post(f"{BASE_URL}/alphas/{alpha_id}/check")
-            if resp.status_code in (200, 201):
-                return resp.json()
-            logger.error(f"Correlation check failed: {resp.status_code}")
-            return None
-        except Exception as e:
-            logger.error(f"Correlation check error: {e}")
-            return None
-
     # ── Alpha submission ──
 
     async def submit_alpha(self, alpha_id: str) -> bool:

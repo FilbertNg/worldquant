@@ -15,6 +15,7 @@ from typing import Optional
 
 from openai import AsyncOpenAI
 from backend.config import settings
+from langsmith import traceable
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ def _get_client() -> AsyncOpenAI:
     return _client
 
 
+@traceable(run_type="embedding")
 async def generate_embedding(text: str) -> list[float]:
     """
     Generate a 1536-dim embedding vector for the given text.
@@ -52,6 +54,7 @@ async def generate_embedding(text: str) -> list[float]:
         return [0.0] * 1536
 
 
+@traceable(run_type="embedding")
 async def generate_embeddings_batch(texts: list[str]) -> list[list[float]]:
     """
     Batch embedding generation for multiple texts.

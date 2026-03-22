@@ -11,14 +11,21 @@ Exposes REST + WebSocket endpoints for:
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect, UploadFile, File, Form
+from pydantic import BaseModel
+import fitz  # PyMuPDF
+import requests
+from bs4 import BeautifulSoup
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from backend.embeddings import generate_embedding
+from backend.models import Base, AlphaRecord, WorkflowTag, FinancialKnowledge
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, text
 
 from backend.config import settings as app_settings
 from backend.database import engine, get_db
-from backend.models import Base, AlphaRecord, WorkflowTag
+from backend.database import engine, get_db
 from backend.schemas import (
     RunAlphaRequest, AlphaResultResponse, BlackboxStatusResponse,
     SimulationSettingsSchema, WorkflowMode,
@@ -67,7 +74,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,  # Wildcard origins cannot have allow_credentials=True in fetch
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -108,6 +115,8 @@ async def run_alpha(request: RunAlphaRequest, db: AsyncSession = Depends(get_db)
             success=alpha.get("status") == "Successful",
             error_message=alpha.get("error_message", ""),
             alpha_id=alpha.get("alpha_id", ""),
+            raw_api_response=alpha.get("raw_data"),
+            checks_json=alpha.get("checks"),
             workflow_tag=(
                 WorkflowTag.BLACKBOX
                 if request.workflow == WorkflowMode.BLACKBOX
@@ -199,6 +208,98 @@ async def get_stats(db: AsyncSession = Depends(get_db)):
         "blackbox_alphas": blackbox_count,
         "success_rate": successful / total if total else 0.0,
     }
+
+
+# ── Knowledge RAG Ingestion ──
+
+class URLRequest(BaseModel):
+    url: str
+
+@app.post("/api/knowledge/upload-pdf")
+async def upload_pdf(file: UploadFile = File(...), title: str = Form(None), db: AsyncSession = Depends(get_db)):
+    """Upload a PDF, extract text, chunk, embed, and store for Knowledge RAG."""
+    if not file.filename.endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported.")
+        
+    doc_title = title or file.filename
+    content = await file.read()
+    
+    # Extract text
+    text = ""
+    try:
+        pdf_doc = fitz.open(stream=content, filetype="pdf")
+        for page in pdf_doc:
+            text += page.get_text() + "\n"
+    except Exception as e:
+        logger.error(f"Failed to read PDF: {e}")
+        raise HTTPException(status_code=500, detail="Failed to parse PDF.")
+        
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="No extractable text found in PDF.")
+        
+    # Chunk and embed
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    chunks = splitter.split_text(text)
+    
+    count = 0
+    for chunk in chunks:
+        emb = await generate_embedding(chunk)
+        record = FinancialKnowledge(
+            title=doc_title,
+            content=chunk,
+            content_embedding=emb,
+            source=file.filename
+        )
+        db.add(record)
+        count += 1
+        
+    await db.commit()
+    logger.info(f"Ingested PDF '{doc_title}' into {count} chunks.")
+    return {"message": "Success", "title": doc_title, "chunks_ingested": count}
+
+@app.post("/api/knowledge/add-url")
+async def add_url(request: URLRequest, db: AsyncSession = Depends(get_db)):
+    """Scrape a URL, extract text, chunk, embed, and store for Knowledge RAG."""
+    url = request.url
+    try:
+        # Avoid blocking Event Loop with sync requests if slow, but safe enough for background/admin use.
+        req = requests.get(url, timeout=10)
+        req.raise_for_status()
+    except Exception as e:
+        logger.error(f"Failed to fetch URL {url}: {e}")
+        raise HTTPException(status_code=400, detail=f"Failed to fetch URL: {e}")
+        
+    soup = BeautifulSoup(req.text, 'html.parser')
+    
+    # Clean up: remove scripts, styles, etc.
+    for script in soup(["script", "style", "nav", "header", "footer"]):
+        script.decompose()
+        
+    text = soup.get_text(separator=' ', strip=True)
+    if not text:
+        raise HTTPException(status_code=400, detail="No readable text found at URL.")
+        
+    doc_title = soup.title.string.strip() if soup.title and soup.title.string else url
+    
+    # Chunk and embed
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    chunks = splitter.split_text(text)
+    
+    count = 0
+    for chunk in chunks:
+        emb = await generate_embedding(chunk)
+        record = FinancialKnowledge(
+            title=doc_title,
+            content=chunk,
+            content_embedding=emb,
+            source=url
+        )
+        db.add(record)
+        count += 1
+        
+    await db.commit()
+    logger.info(f"Ingested URL '{url}' into {count} chunks.")
+    return {"message": "Success", "title": doc_title, "chunks_ingested": count}
 
 
 # ── Blackbox control ──

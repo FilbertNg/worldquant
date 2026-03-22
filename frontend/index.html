@@ -239,6 +239,41 @@
         </main>
     </div>
 
+    <!-- Alpha Details Modal -->
+    <div id="alphaModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2 id="modalTitle">Alpha Details</h2>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <h3>Expression</h3>
+                    <pre id="modalExpression" class="code-block"></pre>
+                </div>
+                <div class="modal-section">
+                    <h3>Error Message</h3>
+                    <p id="modalError" class="error-text"></p>
+                </div>
+                <div class="modal-grid">
+                    <div><strong>Alpha ID:</strong> <span id="modalAlphaId"></span></div>
+                    <div><strong>Workflow:</strong> <span class="tag-badge" id="modalWorkflow"></span></div>
+                    <div><strong>Region:</strong> <span id="modalRegion"></span></div>
+                    <div><strong>Submitted:</strong> <span id="modalSubmitted"></span></div>
+                </div>
+                <div class="modal-section" style="margin-top: 20px;">
+                    <h3>Performance</h3>
+                    <div class="modal-metrics">
+                        <div class="metric"><span>Sharpe:</span> <strong id="modalSharpe"></strong></div>
+                        <div class="metric"><span>Fitness:</span> <strong id="modalFitness"></strong></div>
+                        <div class="metric"><span>Turnover:</span> <strong id="modalTurnover"></strong></div>
+                        <div class="metric"><span>Returns:</span> <strong id="modalReturns"></strong></div>
+                        <div class="metric"><span>Margin:</span> <strong id="modalMargin"></strong></div>
+                        <div class="metric"><span>Drawdown:</span> <strong id="modalDrawdown"></strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>

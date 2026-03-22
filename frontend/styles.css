@@ -429,7 +429,8 @@ select {
 .results-table .empty-row td {
     text-align: center;
     color: var(--text-muted);
-    padding: 2rem;
+    font-style: italic;
+    padding: 2rem !important;
 }
 
 .tag-badge {
@@ -470,4 +471,134 @@ select {
     }
     .panel-left { border-right: none; border-bottom: 1px solid var(--border); }
     .settings-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Modal Styles ── */
+.modal {
+    display: none; 
+    position: fixed; 
+    z-index: 1000; 
+    left: 0;
+    top: 0;
+    width: 100%; 
+    height: 100%; 
+    overflow: auto; 
+    background-color: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+}
+
+.modal-content {
+    background-color: var(--bg-surface, var(--bg-panel));
+    margin: 10% auto; 
+    padding: 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: 80%;
+    max-width: 800px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    position: relative;
+    animation: modalFadeIn 0.3s ease-out;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.close-modal {
+    color: var(--text-muted);
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.close-modal:hover,
+.close-modal:focus {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.modal-body {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.modal-section h3 {
+    margin-bottom: 0.5rem;
+    color: var(--accent);
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.code-block {
+    background: var(--bg-input);
+    padding: 1rem;
+    border-radius: var(--radius);
+    font-family: 'Fira Code', 'Courier New', monospace;
+    font-size: 0.9rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.error-text {
+    color: var(--red);
+    background: rgba(248, 81, 73, 0.1);
+    padding: 1rem;
+    border-radius: var(--radius);
+    border: 1px solid rgba(248, 81, 73, 0.3);
+    font-family: inherit;
+    min-height: 20px;
+}
+
+.modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    background: var(--bg-input);
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+}
+
+.modal-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+.metric {
+    background: var(--bg-input);
+    padding: 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.metric span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.metric strong {
+    font-size: 1.25rem;
+    color: var(--text);
+}
+/* Clickable Rows */
+.clickable-row {
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.clickable-row:hover td {
+    background-color: var(--bg-button-hover, rgba(88, 166, 255, 0.1)) !important;
 }
