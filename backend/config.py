@@ -16,7 +16,13 @@ class Settings(BaseSettings):
 
     # ── LLM ──
     openrouter_api_key: str = ""
-    llm_model: str = "anthropic/claude-sonnet-4-20250514"
+    llm_model: str = "nvidia/nemotron-3-super-120b-a12b:free"
+    api_base: str = "https://openrouter.ai/api/v1"
+
+    # ── Embedding ──
+    embedding_model: str = "openai/text-embedding-ada-002"
+    embedding_api_key: str = ""
+    embedding_base: str = "https://openrouter.ai/api/v1"
 
     # ── Agent defaults ──
     default_region: str = "USA"

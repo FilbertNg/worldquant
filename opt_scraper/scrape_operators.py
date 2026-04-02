@@ -1,7 +1,12 @@
 import json
-import time
 import os
 from playwright.sync_api import sync_playwright
+
+def sanitize_text(text):
+    """Replaces smart quotes and dashes with standard ASCII equivalents."""
+    return text.replace('\u201c', '"').replace('\u201d', '"') \
+               .replace('\u2018', "'").replace('\u2019', "'") \
+               .replace('\u2013', '-').replace('\u2014', '-')
 
 def scrape_operators():
     print("Starting Playwright (Non-headless so you can log in)...")
@@ -14,55 +19,52 @@ def scrape_operators():
         print("\n--- ACTION REQUIRED ---")
         print("1. A browser window will open to WorldQuant BRAIN login page.")
         print("2. Please log in manually (including 2FA if required).")
-        print("3. Navigate strictly to the 'Learn -> Detailed Operator Descriptions' or the API/Operators reference page.")
-        print("4. When you are on the page displaying the operators, come back to this terminal and press Enter.")
+        print("3. Navigate strictly to the Operators detailed descriptions page.")
+        print("4. Scroll through the page a bit to ensure the operators are loaded.")
+        print("5. When ready, come back to this terminal and press Enter.")
         
-        page.goto("https://brain.worldquant.com/login")
+        page.goto("https://platform.worldquantbrain.com/learn/operators")
         
         input("\nPress ENTER when you are on the Operators Documentation page... ")
         
-        print("\nExtracting operators from the page DOM...")
-        # Note: The precise selectors depend heavily on WorldQuant's internal UI changes.
-        # Below is a standard extraction loop assuming they are in tables or list items.
-        # It looks for common operator names (ts_, group_, etc) or extracts rows.
+        print("\nExtracting operators from the page text...")
         
-        # A simple fallback pattern matching on text content
+        # Grab all visible text on the page and split it into clean lines
         all_text = page.locator("body").inner_text()
+        lines = [line.strip() for line in all_text.split('\n') if line.strip()]
         
-        # Let's try to grab tables first, which doc pages generally use
-        tables = page.locator("table")
-        count = tables.count()
         operators = []
         
-        if count > 0:
-            print(f"Found {count} documentation tables. Parsing...")
-            for i in range(count):
-                rows = tables.nth(i).locator("tr")
-                for j in range(1, rows.count()): # skip header
-                    cells = rows.nth(j).locator("td")
-                    if cells.count() >= 2:
-                        op_name = cells.nth(0).inner_text().strip()
-                        op_desc = cells.nth(1).inner_text().strip()
-                        
-                        # Very basic heuristic: if it looks like a function e.g. "ts_mean(x, d)" or "rank(x)"
-                        if "(" in op_name and ")" in op_name:
-                            operators.append({
-                                "signature": op_name,
-                                "description": op_desc
-                            })
-                            
-        else:
-            print("No tables found. Assuming list or raw text format. (You may need to inspect the page and update CSS selectors in this script).")
-            # You can inject custom JS or querySelector here once you inspect their specific DOM structure.
+        # Parse the text sequentially based on the visual layout
+        for i, line in enumerate(lines):
+            # We know every description ends with a "Show more" button
+            if line == "Show more":
+                
+                # The description is usually the line immediately preceding "Show more"
+                description = sanitize_text(lines[i-1])
+                
+                # The signature (e.g., "abs(x)") is usually 2 or 3 lines above the description.
+                # We can search backwards to find the first line containing parentheses.
+                signature = None
+                for j in range(i-2, max(-1, i-6), -1):
+                    if "(" in lines[j] and ")" in lines[j]:
+                        signature = sanitize_text(lines[j])
+                        break
+                
+                if signature:
+                    operators.append({
+                        "signature": signature,
+                        "description": description
+                    })
 
         if operators:
             output_file = os.path.join(os.path.dirname(__file__), "operators.json")
+            # ensure_ascii=False prevents other characters from becoming \uXXXX
             with open(output_file, "w", encoding="utf-8") as f:
-                json.dump({"operators": operators}, f, indent=4)
+                json.dump({"operators": operators}, f, indent=4, ensure_ascii=False)
             print(f"\nSUCCESS! Scraped {len(operators)} operators and saved to '{output_file}'.")
         else:
-            print("\nFAILED: Could not find structured operator tables. The UI might have changed, or you are on the wrong page.")
-            print("Please inspect the page DOM and update the `page.locator()` selectors in this script.")
+            print("\nFAILED: Could not parse operators from the text. The UI text layout might have changed.")
 
         browser.close()
 

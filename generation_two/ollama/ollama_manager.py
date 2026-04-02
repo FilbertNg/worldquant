@@ -67,7 +67,7 @@ class OllamaManager:
     def __init__(
         self, 
         base_url: str = "http://localhost:11434",
-        model: str = "qwen2.5-coder:32b",
+        model: str = "qwen3:4b",
         timeout: int = 120,
         max_retries: int = 3,
         rate_limit: float = 2.0  # seconds between requests
@@ -175,7 +175,7 @@ class OllamaManager:
             # Try to find an alternative model
             preferred = [self.model]
             if "qwen" in self.model.lower() or "coder" in self.model.lower():
-                preferred = ["qwen2.5-coder:1.5b", "qwen2.5-coder:7b", "qwen2.5-coder:32b", self.model]
+                preferred = ["qwen3:4b", "qwen2.5-coder:7b", "qwen2.5-coder:32b", self.model]
             
             alternative = self._find_available_model(preferred)
             if alternative:
@@ -574,7 +574,7 @@ class OllamaManager:
                     logger.warning(f"Model '{self.model}' not found in Ollama. Trying to find alternative...")
                     preferred = []
                     if "qwen" in self.model.lower() or "coder" in self.model.lower():
-                        preferred = ["qwen2.5-coder:1.5b", "qwen2.5-coder:7b", "qwen2.5-coder:32b"]
+                        preferred = ["qwen3:4b", "qwen2.5-coder:7b", "qwen2.5-coder:32b"]
                     alternative = self._find_available_model(preferred)
                     if alternative and alternative != self.model:
                         logger.info(f"Switching to available model: {alternative}")

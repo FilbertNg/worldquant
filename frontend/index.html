@@ -202,6 +202,49 @@
                     </div>
                     <div class="bb-status" id="bbStatus">Idle</div>
                 </div>
+
+                <!-- Knowledge RAG controls -->
+                <div class="settings-panel" style="margin-top: 20px;">
+                    <div class="settings-header">
+                        <span class="settings-icon">📚</span>
+                        <span>Knowledge RAG</span>
+                    </div>
+                    <div style="padding: 10px;">
+                        <!-- Upload PDF -->
+                        <div class="form-group">
+                            <label for="ragPdf">Upload Research PDF</label>
+                            <input type="file" id="ragPdf" accept="application/pdf" style="font-size: 0.85em; width: 100%; margin-bottom: 5px;"/>
+                            <button class="btn-bb" id="btnUploadPdf" style="width: 100%">Upload PDF</button>
+                        </div>
+                        <!-- Add URL -->
+                        <div class="form-group" style="margin-top: 15px;">
+                            <label for="ragUrl">Add Financial Article URL</label>
+                            <input type="url" id="ragUrl" placeholder="https://..." style="width: 100%; margin-bottom: 5px;"/>
+                            <button class="btn-bb" id="btnAddUrl" style="width: 100%">Add URL</button>
+                        </div>
+                        <div id="ragStatus" style="font-size: 0.8em; margin-top: 10px; color: #4ade80;"></div>
+                    </div>
+                </div>
+
+                <!-- Sync Alphas -->
+                <div class="settings-panel" style="margin-top: 20px;">
+                    <div class="settings-header">
+                        <span class="settings-icon">🔄</span>
+                        <span>Sync Account Alphas</span>
+                    </div>
+                    <div style="padding: 10px;">
+                        <div class="form-group">
+                            <label for="syncUsername">WQ Username/Email</label>
+                            <input type="text" id="syncUsername" placeholder="user@email.com" style="width: 100%; margin-bottom: 5px;" />
+                        </div>
+                        <div class="form-group">
+                            <label for="syncPassword">WQ Password</label>
+                            <input type="password" id="syncPassword" placeholder="password" style="width: 100%; margin-bottom: 5px;" />
+                        </div>
+                        <button class="btn-bb" id="btnSyncAlphas" style="width: 100%">Sync Alphas</button>
+                        <div id="syncStatus" style="font-size: 0.8em; margin-top: 10px; color: #4ade80;"></div>
+                    </div>
+                </div>
             </aside>
 
             <!-- ── Right Panel: Results Grid ── -->
@@ -241,24 +284,75 @@
 
     <!-- Alpha Details Modal -->
     <div id="alphaModal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content modal-content-wide">
             <span class="close-modal">&times;</span>
             <h2 id="modalTitle">Alpha Details</h2>
             <div class="modal-body">
+                <!-- Expression -->
                 <div class="modal-section">
-                    <h3>Expression</h3>
+                    <h3>📝 Code</h3>
                     <pre id="modalExpression" class="code-block"></pre>
                 </div>
+
+                <!-- Error Message -->
                 <div class="modal-section">
                     <h3>Error Message</h3>
                     <p id="modalError" class="error-text"></p>
                 </div>
+
+                <!-- Info & Tag Row -->
                 <div class="modal-grid">
                     <div><strong>Alpha ID:</strong> <span id="modalAlphaId"></span></div>
                     <div><strong>Workflow:</strong> <span class="tag-badge" id="modalWorkflow"></span></div>
                     <div><strong>Region:</strong> <span id="modalRegion"></span></div>
                     <div><strong>Submitted:</strong> <span id="modalSubmitted"></span></div>
+                    <div><strong>Alpha Tag:</strong> <span class="alpha-tag-badge" id="modalAlphaTag">—</span></div>
                 </div>
+
+                <!-- Simulation Settings -->
+                <div class="modal-section" id="modalSettingsSection" style="margin-top: 20px; display: none;">
+                    <h3>⚙️ Simulation Settings</h3>
+                    <div class="settings-table-wrap">
+                        <table class="settings-detail-table" id="modalSettingsTable">
+                            <thead><tr id="modalSettingsHeader"></tr></thead>
+                            <tbody><tr id="modalSettingsRow"></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- IS / OS Summary -->
+                <div class="modal-section" id="modalSummarySection" style="margin-top: 20px; display: none;">
+                    <div class="summary-header">
+                        <h3>📊 Summary</h3>
+                        <div class="period-tabs">
+                            <button class="period-tab active" data-period="is" onclick="switchPeriod('is')">TRAIN</button>
+                            <button class="period-tab" data-period="os" onclick="switchPeriod('os')">TEST</button>
+                        </div>
+                    </div>
+                    <!-- Aggregate Data -->
+                    <div class="aggregate-data" id="modalAggregateData"></div>
+                    <!-- Yearly Table -->
+                    <div class="yearly-table-wrap">
+                        <table class="yearly-table" id="modalYearlyTable">
+                            <thead>
+                                <tr>
+                                    <th>Year</th>
+                                    <th>Sharpe</th>
+                                    <th>Turnover</th>
+                                    <th>Fitness</th>
+                                    <th>Returns</th>
+                                    <th>Drawdown</th>
+                                    <th>Margin</th>
+                                    <th>Long Count</th>
+                                    <th>Short Count</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalYearlyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Performance (original) -->
                 <div class="modal-section" style="margin-top: 20px;">
                     <h3>Performance</h3>
                     <div class="modal-metrics">
@@ -269,6 +363,11 @@
                         <div class="metric"><span>Margin:</span> <strong id="modalMargin"></strong></div>
                         <div class="metric"><span>Drawdown:</span> <strong id="modalDrawdown"></strong></div>
                     </div>
+                </div>
+
+                <!-- Delete Button -->
+                <div class="modal-section" style="margin-top: 20px; text-align: right;">
+                    <button class="btn-delete" id="btnDeleteAlpha" onclick="deleteCurrentAlpha()">🗑️ Delete Alpha</button>
                 </div>
             </div>
         </div>

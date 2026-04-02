@@ -27,8 +27,8 @@ def _get_client() -> AsyncOpenAI:
     global _client
     if _client is None:
         _client = AsyncOpenAI(
-            base_url="https://openrouter.ai/api/v1",
-            api_key=settings.openrouter_api_key,
+            base_url=settings.embedding_base,
+            api_key=settings.embedding_api_key,
         )
     return _client
 
@@ -44,7 +44,7 @@ async def generate_embedding(text: str) -> list[float]:
     try:
         client = _get_client()
         response = await client.embeddings.create(
-            model="openai/text-embedding-ada-002",
+            model=settings.embedding_model,
             input=text,
         )
         return response.data[0].embedding

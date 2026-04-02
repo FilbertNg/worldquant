@@ -21,14 +21,13 @@ from backend.embeddings import generate_embedding
 from backend.models import Base, AlphaRecord, WorkflowTag, FinancialKnowledge
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, text
+from sqlalchemy import select, func, text, delete
 
 from backend.config import settings as app_settings
 from backend.database import engine, get_db
-from backend.database import engine, get_db
 from backend.schemas import (
     RunAlphaRequest, AlphaResultResponse, BlackboxStatusResponse,
-    SimulationSettingsSchema, WorkflowMode,
+    SimulationSettingsSchema, WorkflowMode, SyncAlphasRequest,
 )
 from backend.orchestrator import agent_graph, AgentState
 from backend.blackbox import blackbox_runner
@@ -48,7 +47,24 @@ async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         await conn.run_sync(Base.metadata.create_all)
-    logger.info("✅ Database tables ensured")
+        
+        # Fallback checker: Delete alphas with empty or NaN alpha_id
+        await conn.execute(text("DELETE FROM alpha_records WHERE alpha_id = '' OR alpha_id = 'NaN' OR alpha_id IS NULL"))
+        # Fallback checker: Delete duplicate alpha_ids, keeping the first one inserted
+        await conn.execute(text('''
+            DELETE FROM alpha_records
+            WHERE id IN (
+                SELECT id
+                FROM (
+                    SELECT id,
+                    ROW_NUMBER() OVER( PARTITION BY alpha_id ORDER BY id ASC ) as row_num
+                    FROM alpha_records
+                    WHERE alpha_id IS NOT NULL AND alpha_id != ''
+                ) t
+                WHERE t.row_num > 1
+            )
+        '''))
+    logger.info("✅ Database tables ensured and fallback checker cleanup complete")
 
     if app_settings.wq_username and app_settings.wq_password:
         await brain_client.authenticate(
@@ -81,6 +97,107 @@ app.add_middleware(
 
 
 # ─────────────────────────────────────────────
+# Helpers
+# ─────────────────────────────────────────────
+
+def extract_comprehensive_details(raw: dict | None) -> dict:
+    """
+    Extract settings, IS/OS summary, and alpha tag from the raw WQ API response.
+    Returns a dict with keys: settings_detail, is_summary, os_summary, alpha_tag.
+    """
+    result = {
+        "settings_detail": None,
+        "is_summary": None,
+        "os_summary": None,
+        "alpha_tag": None,
+    }
+    if not raw:
+        return result
+
+    # ── Settings detail ──
+    settings = raw.get("settings")
+    if settings:
+        result["settings_detail"] = settings
+
+    # ── IS Summary (Train period) ──
+    is_data = raw.get("is")
+    if is_data:
+        result["is_summary"] = {
+            "sharpe": is_data.get("sharpe"),
+            "turnover": is_data.get("turnover"),
+            "fitness": is_data.get("fitness"),
+            "returns": is_data.get("returns"),
+            "drawdown": is_data.get("drawdown"),
+            "margin": is_data.get("margin"),
+            "long_count": is_data.get("longCount"),
+            "short_count": is_data.get("shortCount"),
+            "pnl": is_data.get("pnl"),
+            "yearly": is_data.get("yearly", []),
+        }
+
+    # ── OS Summary (Test period) ──
+    os_data = raw.get("os")
+    if os_data:
+        result["os_summary"] = {
+            "sharpe": os_data.get("sharpe"),
+            "turnover": os_data.get("turnover"),
+            "fitness": os_data.get("fitness"),
+            "returns": os_data.get("returns"),
+            "drawdown": os_data.get("drawdown"),
+            "margin": os_data.get("margin"),
+            "long_count": os_data.get("longCount"),
+            "short_count": os_data.get("shortCount"),
+            "pnl": os_data.get("pnl"),
+            "yearly": os_data.get("yearly", []),
+        }
+
+    # ── Alpha tag (grade / status) ──
+    # WQ API may return grade, color, or status at different paths
+    tag = raw.get("grade")
+    if not tag:
+        tag = raw.get("color")
+    if not tag:
+        # Try to derive from is checks
+        is_checks = raw.get("is", {}).get("checks", []) if raw.get("is") else []
+        if is_checks:
+            failed = [c for c in is_checks if c.get("result") == "FAIL"]
+            if len(failed) == 0:
+                tag = "Good"
+            elif len(failed) <= 2:
+                tag = "Average"
+            else:
+                tag = "Needs Improvement"
+
+    result["alpha_tag"] = tag
+    return result
+
+
+def build_alpha_response(r) -> AlphaResultResponse:
+    """Build an AlphaResultResponse from an AlphaRecord ORM object."""
+    details = extract_comprehensive_details(r.raw_api_response)
+    return AlphaResultResponse(
+        id=r.id,
+        expression=r.expression,
+        region=r.region,
+        sharpe=r.sharpe,
+        fitness=r.fitness,
+        turnover=r.turnover,
+        returns=r.returns,
+        drawdown=r.drawdown,
+        margin=r.margin,
+        success=r.success,
+        error_message=r.error_message or "",
+        alpha_id=r.alpha_id or "",
+        workflow_tag=r.workflow_tag.value if r.workflow_tag else "UserDirected",
+        submitted=r.submitted or False,
+        settings_detail=details["settings_detail"],
+        is_summary=details["is_summary"],
+        os_summary=details["os_summary"],
+        alpha_tag=details["alpha_tag"],
+    )
+
+
+# ─────────────────────────────────────────────
 # REST Endpoints
 # ─────────────────────────────────────────────
 
@@ -101,49 +218,21 @@ async def run_alpha(request: RunAlphaRequest, db: AsyncSession = Depends(get_db)
 
     # Persist results
     responses: list[AlphaResultResponse] = []
+    
+    alpha_ids = []
     for alpha in final_state.get("successful_alphas", []) + final_state.get("failed_alphas", []):
-        record = AlphaRecord(
-            expression=alpha.get("expression", ""),
-            region=request.settings.region,
-            universe=request.settings.universe,
-            sharpe=alpha.get("sharpe", 0.0),
-            fitness=alpha.get("fitness", 0.0),
-            turnover=alpha.get("turnover", 0.0),
-            returns=alpha.get("returns", 0.0),
-            drawdown=alpha.get("drawdown", 0.0),
-            margin=alpha.get("margin", 0.0),
-            success=alpha.get("status") == "Successful",
-            error_message=alpha.get("error_message", ""),
-            alpha_id=alpha.get("alpha_id", ""),
-            raw_api_response=alpha.get("raw_data"),
-            checks_json=alpha.get("checks"),
-            workflow_tag=(
-                WorkflowTag.BLACKBOX
-                if request.workflow == WorkflowMode.BLACKBOX
-                else WorkflowTag.USER_DIRECTED
-            ),
+        if alpha.get("alpha_id"):
+            alpha_ids.append(alpha.get("alpha_id"))
+
+    if alpha_ids:
+        # Since reflection_node handled DB insertion, just fetch them back to return to the user
+        result = await db.execute(
+            select(AlphaRecord).where(AlphaRecord.alpha_id.in_(alpha_ids))
         )
-        db.add(record)
-        await db.flush()
+        records = result.scalars().all()
+        for r in records:
+            responses.append(build_alpha_response(r))
 
-        responses.append(AlphaResultResponse(
-            id=record.id,
-            expression=record.expression,
-            region=record.region,
-            sharpe=record.sharpe,
-            fitness=record.fitness,
-            turnover=record.turnover,
-            returns=record.returns,
-            drawdown=record.drawdown,
-            margin=record.margin,
-            success=record.success,
-            error_message=record.error_message,
-            alpha_id=record.alpha_id,
-            workflow_tag=record.workflow_tag.value,
-            submitted=record.submitted,
-        ))
-
-    await db.commit()
     return responses
 
 
@@ -164,25 +253,7 @@ async def list_alphas(
     result = await db.execute(q)
     records = result.scalars().all()
 
-    return [
-        AlphaResultResponse(
-            id=r.id,
-            expression=r.expression,
-            region=r.region,
-            sharpe=r.sharpe,
-            fitness=r.fitness,
-            turnover=r.turnover,
-            returns=r.returns,
-            drawdown=r.drawdown,
-            margin=r.margin,
-            success=r.success,
-            error_message=r.error_message or "",
-            alpha_id=r.alpha_id or "",
-            workflow_tag=r.workflow_tag.value if r.workflow_tag else "UserDirected",
-            submitted=r.submitted or False,
-        )
-        for r in records
-    ]
+    return [build_alpha_response(r) for r in records]
 
 
 @app.get("/api/stats")
@@ -208,6 +279,128 @@ async def get_stats(db: AsyncSession = Depends(get_db)):
         "blackbox_alphas": blackbox_count,
         "success_rate": successful / total if total else 0.0,
     }
+
+
+# ── Delete Alpha ──
+
+@app.delete("/api/alphas/{record_id}")
+async def delete_alpha(record_id: int, db: AsyncSession = Depends(get_db)):
+    """Delete a specific alpha record by its database ID."""
+    result = await db.execute(select(AlphaRecord).where(AlphaRecord.id == record_id))
+    record = result.scalars().first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Alpha record not found")
+    await db.delete(record)
+    await db.commit()
+    return {"message": f"Alpha record {record_id} deleted"}
+
+
+@app.delete("/api/alphas/by-alpha-id/{alpha_id}")
+async def delete_alpha_by_alpha_id(alpha_id: str, db: AsyncSession = Depends(get_db)):
+    """Delete a specific alpha record by its WorldQuant alpha_id."""
+    result = await db.execute(select(AlphaRecord).where(AlphaRecord.alpha_id == alpha_id))
+    record = result.scalars().first()
+    if not record:
+        raise HTTPException(status_code=404, detail=f"Alpha with alpha_id '{alpha_id}' not found")
+    await db.delete(record)
+    await db.commit()
+    return {"message": f"Alpha '{alpha_id}' deleted"}
+
+
+# ── Sync User Alphas ──
+
+@app.post("/api/alphas/sync")
+async def sync_user_alphas(request: SyncAlphasRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Authenticate with a user's WQ credentials, fetch all their alphas,
+    retrieve details for each, and store them in the DB.
+    """
+    client = BrainClient()
+    auth_ok = await client.authenticate(request.username, request.password)
+    if not auth_ok:
+        await client.close()
+        raise HTTPException(status_code=401, detail="WorldQuant authentication failed")
+
+    try:
+        # Fetch list of user's alphas
+        alphas_list = await client.fetch_user_alphas(limit=200)
+        if not alphas_list:
+            await client.close()
+            return {"message": "No alphas found for this account", "synced": 0}
+
+        synced_count = 0
+        skipped_count = 0
+
+        for alpha_summary in alphas_list:
+            alpha_id = alpha_summary.get("id", "")
+            if not alpha_id or alpha_id == "NaN":
+                continue
+
+            # Fallback for failed alphas during sync
+            status = alpha_summary.get("status", "")
+            if status in ("ERROR", "FAILED"):
+                continue
+
+            # Check if already in DB
+            existing = await db.execute(
+                select(AlphaRecord).where(AlphaRecord.alpha_id == alpha_id)
+            )
+            if existing.scalars().first():
+                skipped_count += 1
+                continue
+
+            # Fetch full details
+            details = await client.get_alpha_details(alpha_id)
+            raw_data = details if details else alpha_summary
+
+            # Extract fields from details or summary
+            settings = raw_data.get("settings", {})
+            is_data = raw_data.get("is", {})
+
+            record = AlphaRecord(
+                expression=raw_data.get("regular", raw_data.get("expression", alpha_summary.get("regular", ""))),
+                region=settings.get("region", "USA"),
+                universe=settings.get("universe", "TOP3000"),
+                delay=settings.get("delay", 1),
+                neutralization=settings.get("neutralization", "INDUSTRY"),
+                decay=settings.get("decay", 0),
+                truncation=settings.get("truncation", 0.08),
+                pasteurization=settings.get("pasteurization", "ON"),
+                unit_handling=settings.get("unitHandling", "VERIFY"),
+                nan_handling=settings.get("nanHandling", "OFF"),
+                language=settings.get("language", "FASTEXPR"),
+                instrument_type=settings.get("instrumentType", "EQUITY"),
+                sharpe=is_data.get("sharpe", 0.0) or 0.0,
+                fitness=is_data.get("fitness", 0.0) or 0.0,
+                turnover=is_data.get("turnover", 0.0) or 0.0,
+                returns=is_data.get("returns", 0.0) or 0.0,
+                drawdown=is_data.get("drawdown", 0.0) or 0.0,
+                margin=is_data.get("margin", 0.0) or 0.0,
+                long_count=is_data.get("longCount", 0) or 0,
+                short_count=is_data.get("shortCount", 0) or 0,
+                success=True,
+                alpha_id=alpha_id,
+                submitted=alpha_summary.get("status") == "SUBMITTED" or alpha_summary.get("dateSubmitted") is not None,
+                raw_api_response=raw_data,
+                workflow_tag=WorkflowTag.USER_DIRECTED,
+            )
+            db.add(record)
+            synced_count += 1
+
+        await db.commit()
+        await client.close()
+
+        return {
+            "message": "Sync complete",
+            "synced": synced_count,
+            "skipped": skipped_count,
+            "total_fetched": len(alphas_list),
+        }
+
+    except Exception as e:
+        await client.close()
+        logger.error(f"Sync error: {e}")
+        raise HTTPException(status_code=500, detail=f"Sync failed: {str(e)}")
 
 
 # ── Knowledge RAG Ingestion ──

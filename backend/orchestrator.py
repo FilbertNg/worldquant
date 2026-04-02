@@ -34,10 +34,28 @@ logger = logging.getLogger(__name__)
 # ── Shared LLM (via OpenRouter) ──
 llm = ChatOpenAI(
     model=app_settings.llm_model,
-    openai_api_key=app_settings.openrouter_api_key,
-    openai_api_base="https://openrouter.ai/api/v1",
+    api_key=app_settings.openrouter_api_key,
+    base_url=app_settings.api_base,
     temperature=0.7,
 )
+
+
+# Load and format the operators globally so it only happens once at startup
+try:
+    with open("opt_scraper/operators.json", "r") as f:
+        operator_data = json.load(f)
+        
+    # Create a formatted string of operators for the prompt
+    # Example: "- abs(x): Returns the absolute value..."
+    formatted_operators = "\n".join(
+        f"  * {op['signature']}: {op['description']}" 
+        for op in operator_data.get("operators", [])
+    )
+except Exception as e:
+    logger.error(f"Failed to load operator.json: {e}")
+    # Fallback to a basic string if the file fails to load
+    formatted_operators = "  * (Fallback operators: rank, ts_rank, ts_delta, abs, etc.)"
+
 
 # ── Shared BrainClient singleton ──
 brain_client = BrainClient()
@@ -301,6 +319,7 @@ async def ideation_node(state: AgentState) -> dict:
     except Exception as e:
         logger.error(f"LLM ideation failed: {e}")
         hypotheses.append(f"Fallback hypothesis from prompt: {prompt}")
+        
 
     # Route 3: Genetic evolution (bypass LLM)
     if past_successes and len(past_successes) >= 2:
@@ -340,15 +359,11 @@ async def translation_node(state: AgentState) -> dict:
         "You are a WorldQuant BRAIN expression translator. Convert research "
         "hypotheses into valid Fast Expression Language code.\n\n"
         "RULES:\n"
-        "- Use ONLY valid WQ operators: rank, ts_rank, ts_delta, ts_mean, "
-        "ts_std, ts_sum, ts_corr, ts_zscore, decay_linear, delta, abs, log, "
-        "sign, signed_power, power, sqrt, winsorize, zscore, normalize, "
-        "group_rank, group_mean, group_sum, group_zscore, group_neutralize, "
-        "trade_when, filter, pasteurize, step, bucket, sigmoid, clamp, hump\n"
-        "- Use ONLY valid data fields: close, open, high, low, volume, "
-        "vwap, returns, adv20, market_cap, sharesout, and dataset-specific fields\n"
-        "- NO loops, NO if-else, NO variable assignments\n"
-        "- Output ONLY the expression, one per line, no explanations\n"
+        "- Use ONLY the following valid WQ operators:\n"
+        f"{formatted_operators}\n\n"
+        "- NO loops, NO if-else\n"
+        "- Variable assignments are allowed\n"
+        "- Output ONLY the expression, no explanations\n"
         f"- Region: {settings.get('region', 'USA')}\n"
     )
 
@@ -573,7 +588,7 @@ async def monitor_node(state: AgentState) -> dict:
         "retry_count": retry_count + (1 if error_expressions else 0),
     }
 
-
+# To do: Use Check Submission instead of /alphas/{aid}/check, but only if the alpha is success
 async def correlation_node(state: AgentState) -> dict:
     """
     For each FINISHED simulation, call /alphas/{aid}/check to
@@ -640,6 +655,10 @@ async def reflection_node(state: AgentState) -> dict:
     failed = []
 
     for r in deduped_results:
+        status = r.get("status", "")
+        if status in ("ERROR", "WARNING") or not r.get("alpha_id") or r.get("alpha_id") == "NaN":
+            continue
+
         sharpe = r.get("sharpe", 0.0)
         fitness = r.get("fitness", 0.0)
         if sharpe >= sharpe_threshold and fitness >= fitness_threshold:
@@ -680,6 +699,14 @@ async def reflection_node(state: AgentState) -> dict:
 
             # Store all alphas
             for alpha in successful + failed:
+                alpha_id = alpha.get("alpha_id", "")
+                if alpha_id:
+                    existing = await session.execute(
+                        select(AlphaRecord).where(AlphaRecord.alpha_id == alpha_id).limit(1)
+                    )
+                    if existing.scalars().first():
+                        continue
+
                 expr_emb = await generate_embedding(alpha.get("expression", ""))
                 record = AlphaRecord(
                     expression=alpha.get("expression", ""),

@@ -1,0 +1,216 @@
+{
+    "operators": [
+        {
+            "signature": "abs(x)",
+            "description": "Returns the absolute value of a number, removing any negative sign."
+        },
+        {
+            "signature": "add(x, y, filter = false), x + y",
+            "description": "Adds two or more inputs element wise. Set filter=true to treat NaNs as 0 before summing."
+        },
+        {
+            "signature": "densify(x)",
+            "description": "Converts a grouping field of many buckets into lesser number of only available buckets so as to make working with grouping fields computationally efficient"
+        },
+        {
+            "signature": "log(x)",
+            "description": "Calculates the natural logarithm of the input value. Commonly used to transform data that has positive values."
+        },
+        {
+            "signature": "max(x, y, ..)",
+            "description": "Maximum value of all inputs. At least 2 inputs are required"
+        },
+        {
+            "signature": "min(x, y ..)",
+            "description": "Minimum value of all inputs. At least 2 inputs are required"
+        },
+        {
+            "signature": "multiply(x ,y, ... , filter=false), x * y",
+            "description": "Multiplies two or more inputs element wise. Set filter=true to treat NaNs as 0 before multiplication"
+        },
+        {
+            "signature": "power(x, y)",
+            "description": "x ^ y"
+        },
+        {
+            "signature": "sign(x)",
+            "description": "Returns the sign of a number: +1 for positive, -1 for negative, and 0 for zero. If the input is NaN, returns NaN. Input: Value of 7 instruments at day t: (2, -3, 5, 6, 3, NaN, -10) Output: (1, -1, 1, 1, 1, NaN, -1)"
+        },
+        {
+            "signature": "signed_power(x, y)",
+            "description": "x raised to the power of y such that final result preserves sign of x"
+        },
+        {
+            "signature": "sqrt(x)",
+            "description": "Returns the non negative square root of x. Equivalent to power(x, 0.5); for signed roots use signed_power(x, 0.5)."
+        },
+        {
+            "signature": "subtract(x, y, filter=false), x - y",
+            "description": "Subtracts inputs left to right: x ? y ? \u2026 Supports two or more inputs. Set filter=true to treat NaNs as 0 before subtraction."
+        },
+        {
+            "signature": "if_else(input1, input2, input 3)",
+            "description": "The if_else operator returns one of two values based on a condition. If the condition is true, it returns the first value; if false, it returns the second value."
+        },
+        {
+            "signature": "is_nan(input)",
+            "description": "If (input == NaN) return 1 else return 0"
+        },
+        {
+            "signature": "days_from_last_change(x)",
+            "description": "Calculates the number of days since the last change in the value of a given variable."
+        },
+        {
+            "signature": "hump(x, hump = 0.01)",
+            "description": "Limits amount and magnitude of changes in input (thus reducing turnover)"
+        },
+        {
+            "signature": "kth_element(x, d, k, ignore=\"NaN\")",
+            "description": "Returns the K-th value from a time series by looking back over a specified number of ('d') days, with the option to ignore certain values. Commonly used for backfilling missing data."
+        },
+        {
+            "signature": "last_diff_value(x, d)",
+            "description": "Returns the most recent value of x from the past d days that is different from the current value of x."
+        },
+        {
+            "signature": "ts_arg_max(x, d)",
+            "description": "Returns the number of days since the maximum value occurred in the last d days of a time series. If today's value is the maximum, returns 0; if it was yesterday, returns 1, and so on."
+        },
+        {
+            "signature": "ts_arg_min(x, d)",
+            "description": "Returns the number of days since the minimum value occurred in a time series over the past d days. If today's value is the minimum, returns 0; if it was yesterday, returns 1, and so on."
+        },
+        {
+            "signature": "ts_av_diff(x, d)",
+            "description": "Calculates the difference between a value and its mean over a specified period, ignoring NaN values in the mean calculation. In short, it returns x - ts_mean(x, d) with NaNs ignored."
+        },
+        {
+            "signature": "ts_backfill(x,lookback = d, k=1)",
+            "description": "Replaces missing (NaN) values in a time series with the most recent valid value from a specified lookback window, improving data coverage and reducing risk from missing data."
+        },
+        {
+            "signature": "ts_corr(x, y, d)",
+            "description": "Calculates the Pearson correlation between two variables, x and y, over the past d days, showing how closely they move together."
+        },
+        {
+            "signature": "ts_count_nans(x ,d)",
+            "description": "Counts the number of missing (NaN) values in a data series over a specified number of days."
+        },
+        {
+            "signature": "ts_covariance(y, x, d)",
+            "description": "Calculates the covariance between two time-series variables, y and x, over the past d days. Useful for measuring how two variables move together within a specified historical window."
+        },
+        {
+            "signature": "ts_decay_linear(x, d, dense = false)",
+            "description": "Applies a linear decay to time-series data over a set number of days, smoothing the data by averaging recent values and reducing the impact of older or missing data."
+        },
+        {
+            "signature": "ts_delay(x, d)",
+            "description": "Returns the value of a variable x from d days ago. Use this operator to access historical data points by specifying the desired time lag in days."
+        },
+        {
+            "signature": "ts_delta(x, d)",
+            "description": "Calculates the difference between a value and its delayed version over a specified period. Useful for measuring changes or momentum in time-series data."
+        },
+        {
+            "signature": "ts_mean(x, d)",
+            "description": "Calculates the simple average (mean) value of a variable x over the past d days."
+        },
+        {
+            "signature": "ts_product(x, d)",
+            "description": "Returns the product of the values of x over the past d days. Useful for calculating geometric means and compounding returns or growth rates."
+        },
+        {
+            "signature": "ts_quantile(x,d, driver=\"gaussian\" )",
+            "description": "Calculates the ts_rank of the input and transforms it using the inverse cumulative distribution function (quantile function) of a specified probability distribution (default: Gaussian/normal). This helps to normalize or reshape the distribution of your data over a rolling window."
+        },
+        {
+            "signature": "ts_rank(x, d, constant = 0)",
+            "description": "Ranks the value of a variable for each instrument over a specified number of past days, returning the rank of the current value (optionally adjusted by a constant). Useful for normalizing time-series data and highlighting relative performance over time."
+        },
+        {
+            "signature": "ts_regression(y, x, d, lag = 0, rettype = 0)",
+            "description": "Returns various parameters related to regression function"
+        },
+        {
+            "signature": "ts_scale(x, d, constant = 0)",
+            "description": "Scales a time series to a 0\u20131 range based on its minimum and maximum values over a specified period, with an optional constant shift."
+        },
+        {
+            "signature": "ts_std_dev(x, d)",
+            "description": "Calculates the standard deviation of a data series x over the past d days, measuring how much the values deviate from their mean during that period."
+        },
+        {
+            "signature": "ts_step(1)",
+            "description": "Returns a counter of days, incrementing by one each day."
+        },
+        {
+            "signature": "ts_zscore(x, d)",
+            "description": "Calculates the Z-score of a time series, showing how far today's value is from the recent average, measured in standard deviations. Useful for standardizing and comparing values over time."
+        },
+        {
+            "signature": "normalize(x, useStd = false, limit = 0.0)",
+            "description": "Centers a daily cross section by subtracting the market mean; optionally divide by the cross sectional standard deviation and clamp the result to [?limit, +limit]. NaNs are ignored in mean/std."
+        },
+        {
+            "signature": "quantile(x, driver = gaussian, sigma = 1.0)",
+            "description": "Ranks and shifts a vector of Alpha values, then applies a chosen statistical distribution (gaussian, cauchy, or uniform) to reduce outliers. The sigma parameter controls the scale of the output."
+        },
+        {
+            "signature": "rank(x, rate=2)",
+            "description": "Ranks the values of the input x among all instruments, returning numbers evenly spaced between 0.0 and 1.0. Useful for normalizing data and reducing the impact of outliers."
+        },
+        {
+            "signature": "scale(x, scale=1, longscale=1, shortscale=1)",
+            "description": "Scales the input so that the sum of absolute values across all instruments equals a specified book size. Allows separate scaling for long and short positions using optional parameters."
+        },
+        {
+            "signature": "winsorize(x, std=4)",
+            "description": "Winsorize limits values in a data to within a specified number of standard deviations from the mean, reducing the impact of extreme outliers."
+        },
+        {
+            "signature": "zscore(x)",
+            "description": "Z-score is a numerical measurement that describes a value's relationship to the mean of a group of values. Z-score is measured in terms of standard deviations from the mean"
+        },
+        {
+            "signature": "vec_avg(x)",
+            "description": "Calculates the mean (average) of all elements in a vector field for each instrument and date, converting vector data to a single matrix value."
+        },
+        {
+            "signature": "vec_sum(x)",
+            "description": "Calculates the sum of all values in a vector field."
+        },
+        {
+            "signature": "bucket(rank(x), range=\"0, 1, 0.1\", skipBoth=False, NaNGroup=False) or bucket(rank(x), buckets = \"2,5,6,7,10\", skipBoth=False, NaNGroup=False)",
+            "description": "The bucket operator creates custom groups by dividing data into buckets (ranges) based on ranked values of any data field. These buckets can then be used with group operators like group_neutralize, group_rank, group_zscore etc."
+        },
+        {
+            "signature": "trade_when(x, y, z)",
+            "description": "The trade_when operator changes Alpha values only when a specific condition is met, keeps previous values otherwise, and can close positions by assigning NaN under an exit condition. It is useful for reducing turnover and controlling when trades are executed."
+        },
+        {
+            "signature": "group_backfill(x, group, d, std = 4.0)",
+            "description": "Fills missing (NaN) values for instruments within the same group by calculating a winsorized mean of all non-NaN values over the past d days. The winsorized mean is computed by trimming extreme values based on a specified standard deviation multiplier (std, default 4.0)."
+        },
+        {
+            "signature": "group_mean(x, weight, group)",
+            "description": "Calculates the harmonic mean of a data field within each specified group."
+        },
+        {
+            "signature": "group_neutralize(x, group)",
+            "description": "Neutralizes Alpha values within each specified group by subtracting the group mean from each value. Groups can be industry, sector, country, or any custom grouping."
+        },
+        {
+            "signature": "group_rank(x, group)",
+            "description": "Ranks each element within its group based on the input field, assigning a value between 0.0 and 1.0. This helps compare items within the same group, such as stocks in the same industry."
+        },
+        {
+            "signature": "group_scale(x, group)",
+            "description": "Normalizes values within each group to a range between 0 and 1, making data comparable across different groups."
+        },
+        {
+            "signature": "group_zscore(x, group)",
+            "description": "Calculates the Z-score of each value within its group, showing how far each value is from the group mean in terms of standard deviations. Useful for comparing values relative to their group."
+        }
+    ]
+}

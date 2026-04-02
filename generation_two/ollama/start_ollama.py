@@ -247,7 +247,8 @@ def test_ollama_connection(model_name: str = "qwen2.5-coder:32b"):
 def main():
     """Main function"""
     ollama_url = "http://localhost:11434"
-    model_name = "qwen2.5-coder:32b"  # Reasonably big Qwen code model
+    # model_name = "qwen2.5-coder:32b"  # Reasonably big Qwen code model
+    model_name = "qwen3:4b"  # My model
     
     logger.info("=== Ollama Setup and Test ===")
     
@@ -282,7 +283,7 @@ def main():
     if not pull_model(model_name):
         logger.warning(f"⚠️ Could not pull {model_name}, trying smaller model...")
         # Try smaller model as fallback
-        model_name = "qwen2.5-coder:7b"
+        model_name = "qwen3:4b"
         if not pull_model(model_name):
             logger.error("❌ Could not pull any Qwen code model")
             sys.exit(1)

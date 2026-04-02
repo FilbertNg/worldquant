@@ -178,20 +178,20 @@ class BrainClient:
             logger.error(f"Alpha details error: {e}")
             return None
 
-    # ── Alpha submission ──
+    # ── Alpha submission ── # Alphas will be submit manually, no need for this code
 
-    async def submit_alpha(self, alpha_id: str) -> bool:
-        """POST /alphas/{alpha_id}/submit – push to production."""
-        try:
-            resp = await self._client.post(f"{BASE_URL}/alphas/{alpha_id}/submit")
-            if resp.status_code in (200, 201):
-                logger.info(f"✅ Alpha {alpha_id} submitted to production")
-                return True
-            logger.error(f"Alpha submit failed: {resp.status_code}")
-            return False
-        except Exception as e:
-            logger.error(f"Alpha submit error: {e}")
-            return False
+    # async def submit_alpha(self, alpha_id: str) -> bool:
+    #     """POST /alphas/{alpha_id}/submit – push to production."""
+    #     try:
+    #         resp = await self._client.post(f"{BASE_URL}/alphas/{alpha_id}/submit")
+    #         if resp.status_code in (200, 201):
+    #             logger.info(f"✅ Alpha {alpha_id} submitted to production")
+    #             return True
+    #         logger.error(f"Alpha submit failed: {resp.status_code}")
+    #         return False
+    #     except Exception as e:
+    #         logger.error(f"Alpha submit error: {e}")
+    #         return False
 
     # ── Data fields ──
 
@@ -262,6 +262,51 @@ class BrainClient:
             if fid and fid not in seen:
                 seen[fid] = f
         return list(seen.values())
+
+    # ── Fetch user alphas ──
+
+    async def fetch_user_alphas(self, limit: int = 100) -> List[Dict]:
+        """
+        GET /users/self/alphas – fetch all simulated/submitted alphas
+        for the currently authenticated user.
+        Paginates through results up to `limit` total.
+        """
+        all_alphas = []
+        offset = 0
+        page_size = 50
+
+        while len(all_alphas) < limit:
+            try:
+                resp = await self._client.get(
+                    f"{BASE_URL}/users/self/alphas",
+                    params={
+                        "limit": min(page_size, limit - len(all_alphas)),
+                        "offset": offset,
+                        "order": "-dateCreated",
+                    },
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    results = data.get("results", [])
+                    if not results:
+                        break
+                    all_alphas.extend(results)
+                    offset += len(results)
+                    # If fewer results than page_size, we've reached the end
+                    if len(results) < page_size:
+                        break
+                elif resp.status_code == 401:
+                    logger.warning("Session expired during alpha fetch")
+                    break
+                else:
+                    logger.error(f"Fetch user alphas failed: {resp.status_code} – {resp.text[:300]}")
+                    break
+            except Exception as e:
+                logger.error(f"Fetch user alphas error: {e}")
+                break
+
+        logger.info(f"Fetched {len(all_alphas)} alphas for user")
+        return all_alphas
 
     # ── Cleanup ──
 

@@ -602,3 +602,210 @@ select {
 .clickable-row:hover td {
     background-color: var(--bg-button-hover, rgba(88, 166, 255, 0.1)) !important;
 }
+
+/* ── Wide Modal ── */
+.modal-content-wide {
+    max-width: 1000px;
+    width: 90%;
+    margin: 5% auto;
+}
+
+/* ── Settings Detail Table ── */
+.settings-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.settings-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+}
+
+.settings-detail-table th {
+    background: var(--bg-card);
+    padding: .5rem .6rem;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-size: .7rem;
+    letter-spacing: .04em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.settings-detail-table td {
+    padding: .5rem .6rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    color: var(--text);
+}
+
+/* ── Period Tabs ── */
+.summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+}
+
+.period-tabs {
+    display: flex;
+    gap: .3rem;
+}
+
+.period-tab {
+    padding: .35rem .8rem;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font);
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+}
+
+.period-tab.active,
+.period-tab:hover {
+    background: var(--accent-glow);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* ── Aggregate Data Cards ── */
+.aggregate-data {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: .6rem;
+    margin-bottom: 1rem;
+}
+
+.agg-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem .5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+.agg-label {
+    font-size: .7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.agg-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+/* ── Yearly Table ── */
+.yearly-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.yearly-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+}
+
+.yearly-table th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-card);
+    padding: .5rem .6rem;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-size: .7rem;
+    letter-spacing: .04em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.yearly-table td {
+    padding: .45rem .6rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.yearly-table tr:hover td {
+    background: rgba(88, 166, 255, 0.05);
+}
+
+/* ── Alpha Tag Badges ── */
+.alpha-tag-badge {
+    display: inline-block;
+    padding: .2rem .6rem;
+    border-radius: 12px;
+    font-size: .75rem;
+    font-weight: 600;
+    background: rgba(128,128,128,.15);
+    color: var(--text-muted);
+}
+
+.alpha-tag-badge.tag-needs-improvement {
+    background: rgba(248, 81, 73, .15);
+    color: #f85149;
+}
+
+.alpha-tag-badge.tag-average {
+    background: rgba(255, 166, 0, .15);
+    color: #ffa600;
+}
+
+.alpha-tag-badge.tag-good {
+    background: rgba(63, 185, 80, .15);
+    color: #3fb950;
+}
+
+.alpha-tag-badge.tag-spectacular {
+    background: rgba(88, 166, 255, .15);
+    color: #58a6ff;
+}
+
+/* ── Delete Button ── */
+.btn-delete {
+    padding: .5rem 1.2rem;
+    border: 1px solid rgba(248, 81, 73, .4);
+    border-radius: var(--radius);
+    background: rgba(248, 81, 73, .1);
+    color: #f85149;
+    font-family: var(--font);
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+}
+
+.btn-delete:hover {
+    background: rgba(248, 81, 73, .25);
+    border-color: #f85149;
+}
+
+/* ── Responsive aggregate cards ── */
+@media (max-width: 700px) {
+    .aggregate-data {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .modal-content-wide {
+        width: 95%;
+        margin: 3% auto;
+    }
+}

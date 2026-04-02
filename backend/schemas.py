@@ -80,6 +80,17 @@ class AlphaResultResponse(BaseModel):
     alpha_id: str = ""
     workflow_tag: str = "UserDirected"
     submitted: bool = False
+    # ── Comprehensive details (extracted from raw_api_response) ──
+    settings_detail: Optional[dict] = None
+    is_summary: Optional[dict] = None
+    os_summary: Optional[dict] = None
+    alpha_tag: Optional[str] = None
+
+
+class SyncAlphasRequest(BaseModel):
+    """Payload for syncing alphas from a WorldQuant account."""
+    username: str
+    password: str
 
 
 class BlackboxStatusResponse(BaseModel):
